@@ -1,6 +1,6 @@
 desc:ReaTC Timecode Converter
 author:Tuukka Aimasmäki
-version:1.3.0-beta-2
+version:1.3.0-beta-3
 // @about
 //   # ReaTC Timecode Converter
 //   Unified SMPTE/EBU timecode processor for REAPER.
@@ -11,10 +11,30 @@ version:1.3.0-beta-2
 //   Insert this JSFX on any track. Configure sources and outputs via the plugin UI.
 //   Part of the [ReaTC](https://github.com/paskateknikko/ReaTC) package.
 // @changelog
-//   ### Added
+//   ### Changed
 // 
-// - **Art-Net Stream ID** — set the Art-Net 4 TimeCode Stream ID (0-255, default `0` = master) in Settings → Art-Net Output; written to byte 13 of the ArtTimeCode packet so receivers can tell multiple timecode streams apart
-// - **Region name display** — in Region Timeline mode the JSFX shows the current region's name under the timecode in larger window sizes (long names are truncated with an ellipsis); the script's status line shows it too
+// - **Art-Net and OSC are sent natively by the ReaTC extension** — the C++ extension now exports a ReaScript API (`ReaTC_SetTC`, `ReaTC_SetArtNetOutput`, `ReaTC_SetOSCOutput`, `ReaTC_GetPacketCount`, `ReaTC_GetLastError`, `ReaTC_GetLastWarning`, `ReaTC_ListInterfaces`, `ReaTC_GetVersion`) and sends UDP directly from REAPER. No Python, no subprocesses, no console windows; settings changes apply on the next packet. The extension is now **required** for network output — the UI shows "ReaTC extension not loaded" without it, and warns when the extension and script versions differ
+// - **Python is only needed for Bake LTC** — the main script no longer looks for Python at startup
+// - **Interface list** shows only adapters that are up
+// 
+// ### Removed
+// 
+// - `reatc_artnet.py`, `reatc_osc.py`, `reatc_netdiscover.py` Python daemons (packet tests ported to C++: `src/extension/tests/test_packets.cpp`, run in CI)
+// 
+// ### Added
+// 
+// - **Fake-broadcast warning** — Art-Net and OSC settings warn when a destination looks like a broadcast (`x.y.z.255`) but is not the broadcast address of the bound / matching interface (e.g. `10.101.6.255` on a `/8` network), since such packets are silently dropped
+// 
+// ### Fixed
+// 
+// - **Windows: Art-Net / OSC output never started** — `cmd.exe` quote stripping mangled the daemon command line; the UI showed "Running" with 0 packets sent
+// - **Windows: Interface list empty** — network interface discovery failed for the same reason; it now runs via `reaper.ExecProcess`
+// - **Windows: Bake LTC failed** — LTC generation used the same broken quoting; now runs via `reaper.ExecProcess`, and the output folder is created with `RecursiveCreateDirectory`
+// - **Windows: slow script start and console popups** — Python detection now uses `reaper.ExecProcess` (no console window, ~50 ms instead of ~6 s), tries `python` / `py` before the Microsoft Store `python3` stub, and no longer probes Unix paths
+// - **Daemon restarts while typing** — editing an IP, port, address, Stream ID or interface restarts the daemon once, 0.75 s after the last change, instead of on every keystroke
+// - **Art-Net / OSC skipped every other frame** — packets were sent from the ~30 Hz script loop with a one-frame throttle, so at 25 fps they went out every ~60 ms (16–17 per second). The extension now sends from its own thread, one packet per frame on the frame boundary, phase-locked to the JSFX (exact sub-frame phase for the Timeline source). While paused nothing is sent (a locate while stopped sends the new frame once)
+// - **macOS: deployment target ignored** — `CMAKE_OSX_DEPLOYMENT_TARGET` was set after `project()`, so the extension required the build machine's macOS version instead of 10.15 (Intel) / 11.0 (Apple Silicon)
+// - **MTC output running at half speed** — the quarter-frame generator advanced one frame per 8-piece cycle instead of two (8 quarter-frames span 2 frames per SMPTE 12M); this v1.1.1 fix had been lost on the 1.3 branch
 
 // ReaTC — https://github.com/paskateknikko/ReaTC
 // Copyright (c) 2025 Tuukka Aimasmäki. MIT License — see LICENSE.
@@ -116,6 +136,9 @@ options:gmem=ReaTC_LTC
 TC_HOUR=0; TC_MIN=1; TC_SEC=2; TC_FRAME=3;
 TC_FRAMERATE=4; TC_PLAY_STATE=5; TC_VALID=6;
 TC_WRITE_COUNTER=7; SCRIPT_ALIVE=8;
+// gmem[9]=FRAME_TIME (time_precise() when the current output frame started),
+// gmem[10]=TC_RUNNING (output TC is advancing) -- frame clock for the
+// extension's per-frame Art-Net/OSC sender
 // gmem[17]=ACTIVE_SOURCE, gmem[18]=LTC_LOCK, gmem[19]=MTC_LOCK
 // (hardcoded in gmem writes to avoid EEL2 local variable pool overflow)
 TC_OFFSET_H=20; TC_OFFSET_M=21; TC_OFFSET_S=22; TC_OFFSET_F=23; TC_OFFSET_SIGN=24;
@@ -186,6 +209,10 @@ qf_fps_t           = 1;
 out_h=0; out_m=0; out_s=0; out_f=0;
 out_valid=0; active_source=0;
 out_seq=0;
+frame_t=0;      // time_precise() at which the current output frame started
+frame_running=0;
+frame_seq=0;
+tl_phase=0;     // timeline: elapsed fraction (0..1) of the current frame
 prev_out_h=-1; prev_out_m=-1; prev_out_s=-1; prev_out_f=-1;
 src_holdoff=0;  // grace period samples before switching to lower-priority source
 
@@ -271,6 +298,7 @@ function tl_tc_from_pos(pos) local(total, ts, d, mm, tf) (
   pos = max(0, pos);
   fps_type == 2 ? (
     total = floor(pos * 30.0);
+    tl_phase = pos * 30.0 - total;
     d     = floor(total / 17982);
     mm    = total % 17982;
     tf    = total + 18*d + 2*max(0, floor((mm - 2) / 1798));
@@ -280,6 +308,7 @@ function tl_tc_from_pos(pos) local(total, ts, d, mm, tf) (
     tl_f = tf % 30;
   ) : (
     total = floor(pos * fps_int);
+    tl_phase = pos * fps_int - total;
     tl_f = total % fps_int;
     ts   = floor(total / fps_int);
     tl_s = ts % 60;
@@ -341,9 +370,11 @@ function tl_tc_region(pos) local(i, n, base, idx, sh) (
     tl_region = floor(gmem[base + 2]);
     sh = gmem[RGN_HRS_NUM] > 0.5 ? tl_region % 40 : floor(gmem[RGN_START_H]);
     // Small epsilon guards against float error landing just below a frame edge
+    tl_phase = (pos - gmem[base]) * (fps_type == 2 ? 30 : fps_int) + 0.000001;
     tl_from_frames(
       tc_to_frames(sh, floor(gmem[RGN_START_M]), floor(gmem[RGN_START_S]), floor(gmem[RGN_START_F]))
-      + floor((pos - gmem[base]) * (fps_type == 2 ? 30 : fps_int) + 0.000001));
+      + floor(tl_phase));
+    tl_phase -= floor(tl_phase);
     1;
   ) : (
     tl_region = 0;
@@ -837,6 +868,7 @@ gmem[TC_HOUR] = 0; gmem[TC_MIN] = 0; gmem[TC_SEC] = 0; gmem[TC_FRAME] = 0;
 gmem[TC_FRAMERATE] = fps_type; gmem[TC_PLAY_STATE] = 0;
 gmem[TC_VALID] = 0; gmem[TC_WRITE_COUNTER] = 0;
 gmem[17] = 0; gmem[18] = 0; gmem[19] = 0;  // ACTIVE_SOURCE, LTC_LOCK, MTC_LOCK
+gmem[9] = 0; gmem[10] = 0;                  // FRAME_TIME, TC_RUNNING
 
 
 @serialize
@@ -980,6 +1012,19 @@ enc_active = out_valid;
   prev_out_h = out_h; prev_out_m = out_m; prev_out_s = out_s; prev_out_f = out_f;
 );
 
+// Frame clock for the extension: when the current output frame started, and
+// whether TC is advancing. Timeline knows the exact sub-frame phase; LTC/MTC
+// stamp the block in which a new frame appeared. Running = a new frame
+// arrived within the last 1.5 frames (drops as soon as LTC/MTC stops).
+blk_t = time_precise();
+active_source == SRC_TIMELINE ? (
+  frame_t = blk_t - tl_phase / (fps_type == 2 ? 30 : fps_int);
+) : out_seq != frame_seq ? (
+  frame_t = blk_t;
+);
+frame_seq = out_seq;
+frame_running = out_valid && (blk_t - frame_t) < 1.5 / fps_real;
+
 // ═══════════════════════════════════════════════════════════════════════
 // MTC OUTPUT
 // ═══════════════════════════════════════════════════════════════════════
@@ -1009,6 +1054,8 @@ slider8 > 0.5 && out_valid ? (
         qf_piece += 1;
         qf_piece >= 8 ? (
           qf_piece = 0;
+          // 8 quarter-frames span 2 frames (SMPTE 12M): advance twice
+          advance_tc_frame();
           advance_tc_frame();
         );
       );
@@ -1059,8 +1106,11 @@ slider9 > 0.5 ? (
   gmem[TC_FRAME]         = out_f;
   gmem[TC_PLAY_STATE]    = is_playing;
   gmem[TC_VALID]         = out_valid;
+  gmem[9]                = frame_t;        // FRAME_TIME
+  gmem[10]               = frame_running;  // TC_RUNNING
 ) : (
   gmem[TC_VALID]         = 0;
+  gmem[10]               = 0;
 );
 
 // Mirror to sliders for display
@@ -1241,7 +1291,7 @@ gfx_rect(panel_x, panel_y, panel_w, panel_h, 1);
 
   gfx_setfont(1, "Arial", 9, 0);
   gfx_r=0.35; gfx_g=0.37; gfx_b=0.42;
-  strcpy(#ver_str, "v1.3.0-beta-2");
+  strcpy(#ver_str, "v1.3.0-beta-3");
   gfx_measurestr(#ver_str, verw, verh);
   gfx_x = panel_x + panel_w - verw - 10;
   gfx_y = panel_y + 8;
