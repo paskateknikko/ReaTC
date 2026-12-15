@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="ReaTC" commit="bf578fb276c0a356a7ffb450dbea151c04ce7ac8">
+<index version="1" name="ReaTC" commit="8fd50260af563c6ea0e7478bfd6b9bc83658d56b">
   <category name="Timecode">
     <reapack name="reatc.lua" type="script" desc="Art-Net and MIDI Timecode sender for REAPER">
       <metadata>
@@ -10,7 +10,7 @@
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 \outlinelevel0 \b \fs34 ReaTC\par}
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Sync REAPER with your lighting console using Art-Net, MIDI Timecode, and OSC.\par}
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 {\b Sources}: LTC audio, MIDI Timecode, REAPER Timeline (priority-based failover) {\b Outputs}: Art-Net, MTC, OSC, LTC audio, Region-based LTC bake\par}
-{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Requires REAPER 6.32+, ReaImGui, Python 3. Cross-platform (macOS 10.15+, Windows 10+).\par}
+{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Requires REAPER 6.32+, ReaImGui. Python 3 only for Bake LTC. Cross-platform (macOS 10.15+, Windows 10+).\par}
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 {\field{\*\fldinst{HYPERLINK "https://github.com/paskateknikko/ReaTC"}}{\fldrslt{\ul
 GitHub
 }}}
@@ -90,6 +90,18 @@ GitHub
         <source platform="darwin64" type="extension" file="reaper_reatc-x86_64.dylib">https://github.com/paskateknikko/ReaTC/raw/bf578fb276c0a356a7ffb450dbea151c04ce7ac8/Timecode/reaper_reatc-x86_64.dylib</source>
         <source platform="win64" type="extension" file="reaper_reatc64.dll">https://github.com/paskateknikko/ReaTC/raw/bf578fb276c0a356a7ffb450dbea151c04ce7ac8/Timecode/reaper_reatc64.dll</source>
       </version>
+      <version name="1.3.0-beta-3" author="Tuukka Aimasmäki" time="2026-12-15T08:28:52Z">
+        <changelog><![CDATA[### Changed]]></changelog>
+        <source main="main">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc.lua</source>
+        <source main="main" file="reatc_regions_to_ltc.lua">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_regions_to_ltc.lua</source>
+        <source file="reatc_core.lua">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_core.lua</source>
+        <source file="reatc_ui.lua">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_ui.lua</source>
+        <source file="reatc_outputs.lua">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_outputs.lua</source>
+        <source file="reatc_ltcgen.py">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_ltcgen.py</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reatc-arm64.dylib">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reaper_reatc-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reatc-x86_64.dylib">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reaper_reatc-x86_64.dylib</source>
+        <source platform="win64" type="extension" file="reaper_reatc64.dll">https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reaper_reatc64.dll</source>
+      </version>
     </reapack>
     <reapack name="reatc_ltc_diag.jsfx" type="effect" desc="ReaTC LTC Diagnostics">
       <metadata>
@@ -109,6 +121,9 @@ GitHub
       </version>
       <version name="1.3.0-beta-2" author="ReaTC" time="2026-11-12T14:17:04Z">
         <source>https://github.com/paskateknikko/ReaTC/raw/bf578fb276c0a356a7ffb450dbea151c04ce7ac8/Timecode/reatc_ltc_diag.jsfx</source>
+      </version>
+      <version name="1.3.0-beta-3" author="ReaTC" time="2026-12-15T08:28:52Z">
+        <source>https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_ltc_diag.jsfx</source>
       </version>
     </reapack>
     <reapack name="reatc_tc.jsfx" type="effect" desc="ReaTC Timecode Converter">
@@ -147,6 +162,10 @@ ReaTC
         <changelog><![CDATA[### Added]]></changelog>
         <source>https://github.com/paskateknikko/ReaTC/raw/bf578fb276c0a356a7ffb450dbea151c04ce7ac8/Timecode/reatc_tc.jsfx</source>
       </version>
+      <version name="1.3.0-beta-3" author="Tuukka Aimasmäki" time="2026-12-15T08:28:52Z">
+        <changelog><![CDATA[### Changed]]></changelog>
+        <source>https://github.com/paskateknikko/ReaTC/raw/8fd50260af563c6ea0e7478bfd6b9bc83658d56b/Timecode/reatc_tc.jsfx</source>
+      </version>
     </reapack>
   </category>
   <metadata>
@@ -178,12 +197,13 @@ ReaTC
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} All standard frame rates (24, 25, 29.97DF, 30)\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} TC Offset \u8212- user-configurable HH:MM:SS:FF offset applied before all outputs\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} Source priority with automatic failover between LTC, MTC, and Timeline\par}
-{\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} Network sync status with packet counts and daemon health indicators\par}
+{\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} Network sync status with packet counts and error indicators\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls3\ilvl0\tx360 {\listtext\tab \bullet \tab} Cross-platform (macOS 10.15+, Windows 10+)\sa180\par}
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Requirements\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls4\ilvl0\tx360 {\listtext\tab \bullet \tab} REAPER 6.32+\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls4\ilvl0\tx360 {\listtext\tab \bullet \tab} ReaImGui (auto-installed via ReaPack)\par}
-{\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls4\ilvl0\tx360 {\listtext\tab \bullet \tab} Python 3 (standard library only)\sa180\par}
+{\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls4\ilvl0\tx360 {\listtext\tab \bullet \tab} ReaTC extension (included) for Art-Net / OSC output\par}
+{\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls4\ilvl0\tx360 {\listtext\tab \bullet \tab} Python 3 only for Bake LTC (standard library only)\sa180\par}
 {\pard \ql \f0 \fs24 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Links\par}
 {\pard \ql \f0 \fs24 \sa0 \li360 \fi-360\ls5\ilvl0\tx360 {\listtext\tab \bullet \tab} {\field{\*\fldinst{HYPERLINK "https://github.com/paskateknikko/ReaTC"}}{\fldrslt{\ul
 GitHub
