@@ -1031,6 +1031,8 @@ slider8 > 0.5 && out_valid ? (
         qf_piece += 1;
         qf_piece >= 8 ? (
           qf_piece = 0;
+          // 8 quarter-frames span 2 frames (SMPTE 12M): advance twice
+          advance_tc_frame();
           advance_tc_frame();
         );
       );

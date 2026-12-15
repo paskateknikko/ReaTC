@@ -14,6 +14,8 @@ Versioning: `MAJOR.MINOR.PATCH[-PRE]` per [Semantic Versioning](https://semver.o
 
 ## [Unreleased]
 
+## [1.3.0-beta-3] - 2026-12-15
+
 ### Changed
 
 - **Art-Net and OSC are sent natively by the ReaTC extension** — the C++ extension now exports a ReaScript API (`ReaTC_SetTC`, `ReaTC_SetArtNetOutput`, `ReaTC_SetOSCOutput`, `ReaTC_GetPacketCount`, `ReaTC_GetLastError`, `ReaTC_GetLastWarning`, `ReaTC_ListInterfaces`, `ReaTC_GetVersion`) and sends UDP directly from REAPER. No Python, no subprocesses, no console windows; settings changes apply on the next packet. The extension is now **required** for network output — the UI shows "ReaTC extension not loaded" without it, and warns when the extension and script versions differ
@@ -37,6 +39,7 @@ Versioning: `MAJOR.MINOR.PATCH[-PRE]` per [Semantic Versioning](https://semver.o
 - **Daemon restarts while typing** — editing an IP, port, address, Stream ID or interface restarts the daemon once, 0.75 s after the last change, instead of on every keystroke
 - **Art-Net / OSC skipped every other frame** — packets were sent from the ~30 Hz script loop with a one-frame throttle, so at 25 fps they went out every ~60 ms (16–17 per second). The extension now sends from its own thread, one packet per frame on the frame boundary, phase-locked to the JSFX (exact sub-frame phase for the Timeline source). While paused nothing is sent (a locate while stopped sends the new frame once)
 - **macOS: deployment target ignored** — `CMAKE_OSX_DEPLOYMENT_TARGET` was set after `project()`, so the extension required the build machine's macOS version instead of 10.15 (Intel) / 11.0 (Apple Silicon)
+- **MTC output running at half speed** — the quarter-frame generator advanced one frame per 8-piece cycle instead of two (8 quarter-frames span 2 frames per SMPTE 12M); this v1.1.1 fix had been lost on the 1.3 branch
 
 ## [1.3.0-beta-2] - 2026-11-12
 
